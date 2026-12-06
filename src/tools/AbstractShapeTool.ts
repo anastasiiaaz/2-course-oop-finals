@@ -8,12 +8,7 @@ export abstract class AbstractShapeTool implements Tool {
   protected isDrawing: boolean = false;
   protected savedData: Uint8Array | null = null;
 
-  onMouseDown(
-    image: RasterImage,
-    x: number,
-    y: number,
-    _options: DrawingOptions,
-  ): void {
+  onMouseDown(image: RasterImage, x: number, y: number): void {
     this.startX = x;
     this.startY = y;
     this.isDrawing = true;
