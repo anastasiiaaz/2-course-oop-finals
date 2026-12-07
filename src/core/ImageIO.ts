@@ -36,6 +36,7 @@ export interface PixelBuffer {
 
 export interface DecodeResult {
   image: RasterImage;
+
   note?: string;
 }
 
@@ -69,9 +70,7 @@ export class ImageIO {
     const info = formatInfo(format);
     if (format === "bmp24" || format === "bmp8" || format === "bmp1") {
       const depth = Number(format.slice(3)) as BmpDepth;
-      const raster = new RasterImage(image.width, image.height);
-      raster.data.set(image.data);
-      return new Blob([BMPCodec.encode(raster, depth)], { type: info.mime });
+      return new Blob([BMPCodec.encode(image, depth)], { type: info.mime });
     }
     const canvas = ImageIO.toCanvas(image);
     return canvasToBlob(canvas, info.mime, format === "jpeg" ? jpegQuality : undefined);
@@ -118,7 +117,7 @@ export class ImageIO {
     canvas.height = height;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("Could not get 2D context");
-    ctx.fillStyle = "#fff"; 
+    ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();

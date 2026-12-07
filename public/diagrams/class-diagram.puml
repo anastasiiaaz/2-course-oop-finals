@@ -1,0 +1,353 @@
+@startuml class
+
+skinparam classAttributeIconSize 0
+skinparam linetype polyline
+skinparam packageStyle rectangle
+top to bottom direction
+
+package "core" {
+
+  interface RGB <<type>> {
+    + r : number
+    + g : number
+    + b : number
+  }
+
+  interface Rect <<type>> {
+    + x : number
+    + y : number
+    + width : number
+    + height : number
+  }
+
+  interface ClipData <<type>> {
+    + width : number
+    + height : number
+    + data : Uint8Array
+  }
+
+  class RasterImage {
+    + {static} MAX_SIZE : number
+    + width : number
+    + height : number
+    + data : Uint8Array
+    + {static} validateSize(width, height) : void
+    + {static} fromRGBA(width, height, rgba) : RasterImage
+    + getPixel(x, y) : RGB
+    + setPixel(x, y, color) : void
+    + clear(color) : void
+    + getRegion(rect) : Uint8Array
+    + putRegion(x, y, width, height, pixels) : void
+    + fillRect(rect, color) : void
+    + assign(width, height, data) : void
+    + resize(newWidth, newHeight) : void
+  }
+
+  class LineRasterizer {
+    + {static} forEachPoint(x1, y1, x2, y2, plot) : void
+  }
+
+  class Brush {
+    + {static} stamp(image, cx, cy, size, color) : void
+    + {static} line(image, x1, y1, x2, y2, size, color) : void
+  }
+
+  class Selection {
+    + rect : Rect | null
+    + floating : Uint8Array | null
+    + isActive : boolean
+    + isFloating : boolean
+    + contains(x, y) : boolean
+    + clear() : void
+    + lift(image) : void
+    + moveBy(dx, dy) : void
+    + stamp(image) : boolean
+    + copy(image) : ClipData | null
+    + deleteContents(image) : void
+    + paste(clip, x, y) : void
+  }
+
+  class HistoryManager {
+    - states : HistoryState[]
+    - index : number
+    - nextId : number
+    + canUndo : boolean
+    + canRedo : boolean
+    + currentId : number
+    + reset(image) : void
+    + push(image) : boolean
+    + undo() : HistoryState | null
+    + redo() : HistoryState | null
+    - snapshot(image) : HistoryState
+    - trim() : void
+  }
+
+  interface HistoryState <<type>> {
+    + id : number
+    + width : number
+    + height : number
+    + data : Uint8Array
+  }
+
+  class BMPCodec {
+    + {static} encode(image, bitsPerPixel) : ArrayBuffer
+    + {static} decode(buffer) : RasterImage
+  }
+
+  class ImageIO {
+    + {static} decode(file) : Promise<DecodeResult>
+    + {static} encode(image, format, jpegQuality) : Promise<Blob>
+    + {static} toCanvas(image) : HTMLCanvasElement
+    - {static} decodeWithBrowser(file) : Promise<DecodeResult>
+  }
+
+  class FileService {
+    + open() : Promise<OpenResult | null>
+    + openFile(file) : Promise<OpenResult>
+    + save(image, target) : Promise<FileTarget | null>
+    + saveAs(image, suggestedName) : Promise<FileTarget | null>
+    + exportAs(image, format, jpegQuality, documentName) : Promise<boolean>
+    - load(file, handle) : Promise<OpenResult>
+    - pickSaveTarget(suggestedName, formats) : Promise<FileTarget | null>
+    - write(handle, blob) : Promise<void>
+    - download(blob, name) : void
+    - pickWithInput() : Promise<File | null>
+  }
+
+  interface FileTarget <<type>> {
+    + name : string
+    + handle : NativeFileHandle | null
+  }
+
+  interface OpenResult <<type>> {
+    + image : RasterImage
+    + target : FileTarget
+    + note : string
+  }
+
+  class ClipboardService {
+    - internal : ClipData | null
+    + copy(clip) : Promise<void>
+    + fromPasteEvent(data) : Promise<ClipData | null>
+    + read() : Promise<ClipData | null>
+    - fromBlob(blob) : Promise<ClipData>
+  }
+
+  class Renderer {
+    - canvas : HTMLCanvasElement
+    - ctx : CanvasRenderingContext2D
+    - imageData : ImageData | null
+    + render(image, selection) : void
+    - drawSelection(selection) : void
+  }
+}
+
+
+package "tools" {
+
+  interface DrawingOptions <<type>> {
+    + strokeColor : RGB
+    + fillColor : RGB
+    + isFilled : boolean
+    + lineWidth : number
+  }
+
+  interface Tool {
+    + name : string
+    + onMouseDown(image, x, y, options) : void
+    + onMouseMove(image, x, y, options) : void
+    + onMouseUp(image, x, y, options) : void
+    + setText(text) : void
+  }
+
+  class PencilTool {
+    - isDrawing : boolean
+    - lastX : number
+    - lastY : number
+  }
+
+  class EraserTool {
+    - isErasing : boolean
+    - lastX : number
+    - lastY : number
+    - erase(image, cx, cy, options) : void
+  }
+
+  class FillTool {
+    - colorsMatch(c1, c2) : boolean
+    - floodFill(image, startX, startY, target, replacement) : void
+  }
+
+  class TextTool {
+    + {static} MIN_FONT_SIZE : number
+    + {static} MAX_FONT_SIZE : number
+    - text : string
+    - fontSize : number
+    + setText(text) : void
+    + getText() : string
+    + setFontSize(size) : void
+    + getFontSize() : number
+  }
+
+  class SelectTool {
+    - selection : Selection
+    - mode : string
+    - startX : number
+    - startY : number
+    - lastX : number
+    - lastY : number
+    - moved : boolean
+  }
+
+  abstract class AbstractShapeTool {
+    # startX : number
+    # startY : number
+    # isDrawing : boolean
+    # savedData : Uint8Array | null
+    # {abstract} drawShape(image, x1, y1, x2, y2, options) : void
+  }
+
+  class LineTool {
+    # drawShape(image, x1, y1, x2, y2, options) : void
+  }
+
+  class RectangleTool {
+    # drawShape(image, x1, y1, x2, y2, options) : void
+  }
+
+  class EllipseTool {
+    # drawShape(image, x1, y1, x2, y2, options) : void
+    - plot4(image, xc, yc, x, y, options) : void
+  }
+}
+
+package "components" {
+
+  class App <<component>> {
+    - image : RasterImage
+    - target : FileTarget | null
+    - savedId : number
+    - version : number
+    - strokeColor : RGB
+    - fillColor : RGB
+    - isFilled : boolean
+    - lineWidth : number
+    - scale : number
+    - activeTool : Tool
+    - tools : Tool[]
+    - history : HistoryManager
+    - fileService : FileService
+    - clipboard : ClipboardService
+    - selection : Selection
+    - finalizeSelection(clear) : void
+    - handleCommit() : void
+    - handleUndo() : void
+    - handleRedo() : void
+    - handleClear() : void
+    - handleSelectTool(tool) : void
+    - handleCopy() : void
+    - handleCut() : void
+    - handleDelete() : void
+    - handlePaste() : void
+    - handleSelectAll() : void
+    - handleNew() : void
+    - handleCreate(width, height) : void
+    - handleOpen() : void
+    - handleSave() : void
+    - handleSaveAs() : void
+    - handleExport(format, quality) : void
+    - handleExit() : void
+  }
+
+  class CanvasView <<component>> {
+    - isDrawingRef : boolean
+    - handleMouseDown(e) : void
+    - handleMouseMove(e) : void
+    - finishStroke(e) : void
+    - getImageCoordinates(e) : number[]
+  }
+
+  class MenuBar <<component>> {
+    - openMenu : string | null
+  }
+
+  class Toolbar <<component>>
+
+  class Tooltip <<component>> {
+    - isVisible : boolean
+  }
+
+  class ColorPicker <<component>>
+
+  class ResizeDialog <<component>> {
+    + isOpen : boolean
+  }
+
+  class ExportDialog <<component>> {
+    + isOpen : boolean
+  }
+}
+
+PencilTool ..|> Tool
+EraserTool ..|> Tool
+FillTool ..|> Tool
+TextTool ..|> Tool
+SelectTool ..|> Tool
+AbstractShapeTool ..|> Tool
+LineTool --|> AbstractShapeTool
+RectangleTool --|> AbstractShapeTool
+EllipseTool --|> AbstractShapeTool
+
+App *-- RasterImage : image
+App *-- HistoryManager : history
+App *-- FileService : fileService
+App *-- ClipboardService : clipboard
+App *-- Selection : selection
+App o-- "8" Tool : tools
+App --> CanvasView
+App --> Toolbar
+App --> MenuBar
+App --> ResizeDialog
+App --> ExportDialog
+
+CanvasView --> Renderer
+CanvasView ..> Tool
+CanvasView ..> Selection
+MenuBar --> ColorPicker
+MenuBar ..> TextTool
+Toolbar --> Tooltip
+Toolbar ..> Tool
+
+SelectTool --> Selection
+Tool ..> DrawingOptions
+DrawingOptions --> RGB
+
+Selection --> Rect
+Selection ..> ClipData
+Selection ..> RasterImage
+HistoryManager *-- HistoryState
+HistoryManager ..> RasterImage
+RasterImage ..> RGB
+RasterImage ..> Rect
+
+Renderer ..> RasterImage
+Renderer ..> Selection
+Renderer ..> ImageIO
+FileService ..> ImageIO
+FileService --> FileTarget
+FileService --> OpenResult
+ClipboardService ..> ImageIO
+ClipboardService ..> ClipData
+ImageIO ..> BMPCodec
+ImageIO ..> RasterImage
+BMPCodec ..> RasterImage
+
+PencilTool ..> Brush
+LineTool ..> Brush
+RectangleTool ..> Brush
+EllipseTool ..> Brush
+EraserTool ..> LineRasterizer
+Brush ..> LineRasterizer
+Tool ..> RasterImage
+
+@enduml

@@ -98,7 +98,6 @@ export class RasterImage {
     }
   }
 
-  /** Copies a rectangle out of the image (parts outside the image are white). */
   getRegion(rect: Rect): Uint8Array {
     const out = new Uint8Array(rect.width * rect.height * 3).fill(255);
     const x0 = Math.max(0, rect.x);
@@ -161,20 +160,5 @@ export class RasterImage {
     }
     this.width = width;
     this.height = height;
-  }
-
-  resize(newWidth: number, newHeight: number): void {
-    const newImage = new RasterImage(newWidth, newHeight);
-    const minWidth = Math.min(this.width, newWidth);
-    const minHeight = Math.min(this.height, newHeight);
-
-    for (let y = 0; y < minHeight; y++) {
-      for (let x = 0; x < minWidth; x++) {
-        newImage.setPixel(x, y, this.getPixel(x, y));
-      }
-    }
-    this.width = newWidth;
-    this.height = newHeight;
-    this.data = newImage.data;
   }
 }

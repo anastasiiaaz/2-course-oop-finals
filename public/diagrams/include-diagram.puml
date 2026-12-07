@@ -1,0 +1,96 @@
+@startuml
+
+!theme plain
+top to bottom direction
+skinparam linetype ortho
+skinparam componentStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 45
+
+
+component App_tsx as "App.tsx"
+component main_tsx as "main.tsx"
+
+rectangle "components/" as G_components {
+  component components_CanvasView_tsx as "CanvasView.tsx"
+  component components_ColorPicker_tsx as "ColorPicker.tsx"
+  component components_ExportDialog_tsx as "ExportDialog.tsx"
+  component components_MenuBar_tsx as "MenuBar.tsx"
+  component components_ResizeDialog_tsx as "ResizeDialog.tsx"
+  component components_Toolbar_tsx as "Toolbar.tsx"
+  component components_Tooltip_tsx as "Tooltip.tsx"
+}
+
+rectangle "tools/" as G_tools {
+  component tools_AbstractShapeTool_ts as "AbstractShapeTool.ts"
+  component tools_EllipseTool_ts as "EllipseTool.ts"
+  component tools_EraserTool_ts as "EraserTool.ts"
+  component tools_FillTool_ts as "FillTool.ts"
+  component tools_LineTool_ts as "LineTool.ts"
+  component tools_PencilTool_ts as "PencilTool.ts"
+  component tools_RectangleTool_ts as "RectangleTool.ts"
+  component tools_SelectTool_ts as "SelectTool.ts"
+  component tools_TextTool_ts as "TextTool.ts"
+}
+
+rectangle "core/" as G_core {
+  component core_BMPCodec_ts as "BMPCodec.ts"
+  component core_Brush_ts as "Brush.ts"
+  component core_ClipboardService_ts as "ClipboardService.ts"
+  component core_FileService_ts as "FileService.ts"
+  component core_HistoryManager_ts as "HistoryManager.ts"
+  component core_ImageIO_ts as "ImageIO.ts"
+  component core_LineRasterizer_ts as "LineRasterizer.ts"
+  component core_Renderer_ts as "Renderer.ts"
+  component core_Selection_ts as "Selection.ts"
+  component core_Zoom_ts as "Zoom.ts"
+}
+
+rectangle "Спільні модулі" as G_shared {
+  component core_RasterImage_ts as "core/RasterImage.ts"
+  component core_Color_ts as "core/Color.ts"
+  component core_Rect_ts as "core/Rect.ts"
+  component tools_Tool_ts as "tools/Tool.ts"
+}
+
+App_tsx --> G_components
+App_tsx --> G_core
+App_tsx --> G_shared
+App_tsx --> G_tools
+G_components --> G_shared
+G_core --> G_shared
+G_tools --> G_shared
+components_CanvasView_tsx --> core_Renderer_ts
+components_CanvasView_tsx ..> core_Selection_ts
+components_CanvasView_tsx --> core_Zoom_ts
+components_ExportDialog_tsx --> core_ImageIO_ts
+components_MenuBar_tsx --> components_ColorPicker_tsx
+components_MenuBar_tsx --> tools_TextTool_ts
+components_Toolbar_tsx --> components_Tooltip_tsx
+core_Brush_ts --> core_LineRasterizer_ts
+core_ClipboardService_ts --> core_ImageIO_ts
+core_ClipboardService_ts ..> core_Selection_ts
+core_FileService_ts --> core_ImageIO_ts
+core_ImageIO_ts --> core_BMPCodec_ts
+core_Renderer_ts --> core_ImageIO_ts
+core_Renderer_ts ..> core_Selection_ts
+main_tsx --> App_tsx
+tools_EllipseTool_ts --> core_Brush_ts
+tools_EllipseTool_ts --> tools_AbstractShapeTool_ts
+tools_EraserTool_ts --> core_LineRasterizer_ts
+tools_LineTool_ts --> core_Brush_ts
+tools_LineTool_ts --> tools_AbstractShapeTool_ts
+tools_PencilTool_ts --> core_Brush_ts
+tools_RectangleTool_ts --> core_Brush_ts
+tools_RectangleTool_ts --> tools_AbstractShapeTool_ts
+tools_SelectTool_ts --> core_Selection_ts
+
+legend right
+  Суцільна стрілка: імпорт значення (клас, функція)
+  Пунктирна стрілка: імпорт лише типу (type)
+  Стрілка до/від прямокутника (папки) об'єднує імпорти всіх її файлів:
+  App.tsx імпортує кілька файлів папки, а до спільних модулів
+  (RasterImage, Color, Rect, Tool) звертаються багато файлів папки
+endlegend
+
+@enduml
